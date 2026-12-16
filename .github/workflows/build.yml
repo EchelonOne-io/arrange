@@ -71,6 +71,9 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Keep the write token out of .git/config, where install scripts could read it.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
