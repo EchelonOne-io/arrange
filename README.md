@@ -21,7 +21,9 @@ Try it without a device: click **Try it with a sample device** and pick the samp
 ## For people using it
 
 1. [Download the Mac app](https://github.com/EchelonOne-io/arrange-releases/releases/latest/download/Arrange.dmg),
-   open the .dmg and drag Arrange to Applications.
+   open the .dmg and drag Arrange to Applications. On Windows,
+   [download the installer](https://github.com/EchelonOne-io/arrange-releases/releases/latest/download/Arrange-Setup.exe)
+   and run it.
 2. Plug the iPad in with a cable and unlock it.
 3. First time only: on a Mac, open Finder, click the iPad in the sidebar and choose **Trust**, then tap
    **Trust** on the iPad. On Windows, install the **Apple Devices** app from the Microsoft Store first.
@@ -69,18 +71,26 @@ terms dialog shows `TERMS.md`; bump `TERMS_VERSION` in `src/main.js` after chang
 again.
 
 **Releasing:** on GitHub, go to Releases → **Draft a new release**, create a tag like `v1.2.0`, and
-publish. The workflow in `.github/workflows/build.yml` builds, signs and notarizes the Mac app, uses the tag
-as the app version, and attaches the .dmg to the release in about 5 minutes. Because this repo is private,
+publish. The workflow in `.github/workflows/build.yml` builds, signs and notarizes the Mac app, builds the
+Windows installer, uses the tag as the app version, and attaches the .dmg and the .exe to the release in
+about 10 minutes. Because this repo is private,
 it also publishes the release to the public
 [arrange-releases](https://github.com/EchelonOne-io/arrange-releases) repo, using the `RELEASES_TOKEN` secret
 (a fine-grained token with Contents read and write on arrange-releases). The newest release is always at:
 
 https://github.com/EchelonOne-io/arrange-releases/releases/latest/download/Arrange.dmg
+https://github.com/EchelonOne-io/arrange-releases/releases/latest/download/Arrange-Setup.exe
 
-Running the workflow from the Actions tab builds the same .dmg as a downloadable artifact without
-releasing anything. CI does not build Windows; build that yourself as below.
+Both apps update themselves from those releases (`latest-mac.yml` and `latest.yml`). Running the
+workflow from the Actions tab builds the same installers as downloadable artifacts without releasing
+anything.
 
-**Building for Windows:** run these on a Windows PC with [Node.js 22](https://nodejs.org) and Git installed:
+**Windows signing:** the Windows installer is unsigned unless the repository secrets
+`WIN_CERT_PFX_BASE64` (a Windows code-signing certificate .pfx, base64) and `WIN_CERT_PASSWORD` are set.
+Unsigned, SmartScreen shows a warning on first run: click **More info → Run anyway**. The Apple certificate
+does not work for Windows.
+
+**Building for Windows by hand:** run these on a Windows PC with [Node.js 22](https://nodejs.org) and Git installed:
 
 ```powershell
 git clone https://github.com/EchelonOne-io/arrange.git
@@ -90,7 +100,7 @@ npm test
 npm run dist:win
 ```
 
-The installer lands in `dist\Arrange Setup <version>.exe`. It is unsigned, so on first run
+The installer lands in `dist\Arrange-Setup-<version>.exe`. It is unsigned, so on first run
 Windows SmartScreen shows a warning: click **More info → Run anyway**. To sign it, get a Windows
 code-signing certificate (.pfx) and set `CSC_LINK` (path to the .pfx) and `CSC_KEY_PASSWORD` before
 `npm run dist:win`. The Apple certificate does not work for Windows. To use the app, the PC also needs the

@@ -38,6 +38,7 @@
     },
     "dmg": { "title": "Arrange" },
     "win": {
+      "artifactName": "Arrange-Setup-${version}.${ext}",
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icon.png"
     },

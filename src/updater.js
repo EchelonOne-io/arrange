@@ -11,9 +11,9 @@ class Updater {
   constructor(send) {
     this.send = send;
     this.state = { state: 'idle' };
-    // Only the Mac app is built by CI and published to the update feed; Windows is built by hand.
-    // Running from source (npm start) has nothing to update.
-    this.enabled = app.isPackaged && process.platform === 'darwin';
+    // CI builds the Mac and Windows apps and publishes both to the update feed
+    // (latest-mac.yml and latest.yml). Running from source (npm start) has nothing to update.
+    this.enabled = app.isPackaged && (process.platform === 'darwin' || process.platform === 'win32');
     if (!this.enabled) { this.state = { state: app.isPackaged ? 'unsupported' : 'dev' }; return; }
     const { autoUpdater } = require('electron-updater');
     this.au = autoUpdater;
