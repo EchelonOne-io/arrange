@@ -1,14 +1,15 @@
-name: Build Mac installer
+name: Build installers
 
-# Publishing a GitHub Release (tag like v1.2.0) builds, signs and notarizes the app and
-# attaches the .dmg to that release. "Run workflow" on the Actions tab builds without releasing.
+# Publishing a GitHub Release (tag like v1.2.0) builds the Mac app (signed and notarized) and the
+# Windows installer, and attaches both to that release. "Run workflow" on the Actions tab builds
+# without releasing.
 on:
   workflow_dispatch:
   release:
     types: [published]
 
 permissions:
-  contents: write # to attach the .dmg to the release
+  contents: write # to attach the installers to the release
 
 jobs:
   build:
@@ -63,11 +64,58 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
 
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Keep the write token out of .git/config, where install scripts could read it.
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Use the release tag as the app version
+        if: github.event_name == 'release'
+        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - run: npm run dist:win -- --publish never
+        env:
+          # Optional: a Windows code-signing certificate (.pfx, base64) and its password. Without
+          # them the installer is unsigned and SmartScreen asks people to confirm on first run.
+          # The Apple certificate does not work for Windows.
+          WIN_CSC_LINK: ${{ secrets.WIN_CERT_PFX_BASE64 }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-win
+          # The .blockmap and latest.yml are what the in-app updater downloads.
+          path: |
+            dist/Arrange-Setup-*.exe
+            dist/Arrange-Setup-*.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        # A fixed name too, so /releases/latest/download/Arrange-Setup.exe always serves the newest one.
+        run: |
+          cp dist/Arrange-Setup-*.exe dist/Arrange-Setup.exe
+          gh release upload "$TAG" dist/Arrange-Setup-* dist/Arrange-Setup.exe dist/latest.yml --clobber
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+
   # This repo is private, so the public download link lives in EchelonOne-io/arrange-releases.
   # Publishing runs in its own job that never checks out or runs the release's code, so that code
   # can't reach RELEASES_TOKEN (a fine-grained token with Contents read and write on that repo).
   publish:
-    needs: build
+    needs: [build, build-windows]
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
@@ -81,21 +129,23 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: installer-mac
+          pattern: installer-*
+          merge-multiple: true
           path: dist
       - name: Publish to the public downloads repo
         run: |
           cp dist/Arrange-*.dmg dist/Arrange.dmg
+          cp dist/Arrange-Setup-*.exe dist/Arrange-Setup.exe
           printf '%s\n' "$NOTES" > notes.md
           # Only the source repo's latest release becomes the public latest download, so
           # prereleases and older releases published late never replace it.
           LATEST=false
           [ "$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG" ] && LATEST=true
           if gh release view "$TAG" -R "$PUBLIC_REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Arrange-* dist/Arrange.dmg dist/latest-mac.yml -R "$PUBLIC_REPO" --clobber
+            gh release upload "$TAG" dist/Arrange-* dist/Arrange.dmg dist/latest-mac.yml dist/latest.yml -R "$PUBLIC_REPO" --clobber
           else
             # With files attached, gh uploads to a draft and publishes only once they're all there.
-            gh release create "$TAG" dist/Arrange-* dist/Arrange.dmg dist/latest-mac.yml -R "$PUBLIC_REPO" \
+            gh release create "$TAG" dist/Arrange-* dist/Arrange.dmg dist/latest-mac.yml dist/latest.yml -R "$PUBLIC_REPO" \
               --title "$TAG" --notes-file notes.md --prerelease="$PRERELEASE" --latest="$LATEST"
           fi
         env:

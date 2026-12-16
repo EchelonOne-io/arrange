@@ -375,6 +375,8 @@ $('#redo').onclick = () => { if(!redoStack.length) return; undoStack.push(snapsh
 $('#sortall').onclick = sortAll;
 $('#addpage').onclick = () => { pushUndo(); S.pages.push([]); render(); window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'}); };
 $('#reload').onclick = () => { if(dirty && !confirm(`Discard your unapplied changes and reload from the ${profile.label}?`)) return; S ? load(device?.udid) : scan(); };
+// Shortcut hints use Ctrl off the Mac.
+if(window.organizer.platform !== 'darwin'){ $('#undo').title = 'Undo (Ctrl+Z)'; $('#redo').title = 'Redo (Ctrl+Shift+Z)'; }
 function bindWelcome(){
   $('#rescan').onclick = () => scan();
   $('#trydemo').onclick = async () => { await api('demo', {on:true}); autoOpened = false; $('#leavedemo').hidden = false; scan(); };
