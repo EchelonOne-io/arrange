@@ -22,8 +22,39 @@ async function api(route, body){
   return r.result;
 }
 function toast(msg, kind='', ms=5000){
-  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + kind; t.style.display = 'block';
+  const t = $('#toast'); $('#sharePrompt').hidden = true; $('#toastMessage').textContent = msg; t.className = 'toast ' + kind; t.style.display = 'block';
   clearTimeout(t._h); t._h = setTimeout(()=> t.style.display='none', ms);
+}
+// Only share the public site, never the device, layout or license.
+const site = 'https://usearrange.com/';
+const shareText = 'Arrange lets you organize your iPhone or iPad Home Screen from your computer.';
+const shareUrls = {
+  Facebook: 'https://www.facebook.com/sharer/sharer.php?' + new URLSearchParams({u:site}),
+  X: 'https://twitter.com/intent/tweet?' + new URLSearchParams({text:shareText, url:site}),
+  Bluesky: 'https://bsky.app/intent/compose?' + new URLSearchParams({text:shareText + ' ' + site}),
+};
+for(const group of document.querySelectorAll('.shareActions')){
+  group.append($('#shareButtons').content.cloneNode(true));
+  for(const btn of group.querySelectorAll('[data-social]')){
+    btn.onclick = () => window.open(shareUrls[btn.dataset.social]);
+  }
+  const status = group.querySelector('[role=status]');
+  group.querySelector('[data-copy]').onclick = async () => {
+    clearTimeout(status._timer);
+    try{
+      await navigator.clipboard.writeText(site);
+      status.textContent = 'Link copied';
+      status._timer = setTimeout(() => status.textContent = '', 3000);
+    }catch{ status.textContent = 'Copy this link: ' + site; }
+  };
+}
+$('#dismissShare').onclick = () => $('#toast').style.display = 'none';
+function offerShare(){
+  try{
+    if(localStorage.getItem('arrangeShareShown')) return;
+    localStorage.setItem('arrangeShareShown', '1');
+  }catch{ return; } // Skip the invitation if we can't remember it.
+  $('#sharePrompt').hidden = false;
 }
 const snapshot = () => JSON.stringify({S, nodes});
 function pushUndo(){ dirty = true; undoStack.push(snapshot()); if(undoStack.length>100) undoStack.shift(); redoStack = []; }
@@ -295,6 +326,7 @@ async function apply(){
     const r = await api('apply', {tree: buildTree()});
     if(r.needsLicense){ showLicense(); return; }
     toast(r.message + (r.ok ? '' : ` (${r.matched} of ${r.total} items landed exactly where you put them.)`), r.ok ? 'ok' : 'err', 12000);
+    if(r.ok && r.demo === false) offerShare();
     dirty = false;
     // Page names are only shown here (iOS pages have none), so carry them over when the pages came back as sent.
     setTimeout(async () => { await load(device?.udid, true); if(r.ok && S && S.pages.length === names.length){ S.names = names; render(); } }, r.ok ? 300 : 600);

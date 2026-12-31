@@ -155,7 +155,7 @@ class Backend {
       message += ` iOS insists every app has a spot, so your ${park.count} App Library app(s) are in "${'App Library'}" folders on the last page. Hide that page once (long-press the Home Screen, tap the page dots, untick it) and it stays hidden.`;
     }
     if (cameBack.length) message += ` ${cameBack.length} removed app(s) still ended up on your pages.`;
-    return { ok: ok && !cameBack.length, matched, total: wanted.length, removed: removed.length, parked: park.count, cameBack: cameBack.length, message };
+    return { demo: this.demo, ok: ok && !cameBack.length, matched, total: wanted.length, removed: removed.length, parked: park.count, cameBack: cameBack.length, message };
   }
 
   backups() {

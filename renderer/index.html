@@ -85,6 +85,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:16p
 .selbar select{background:transparent;border:1px solid rgba(127,127,127,.5);border-radius:8px;padding:5px 6px}
 .selbar select option{color:#000}
 .toast{position:fixed;right:16px;bottom:16px;max-width:380px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:40;display:none}
+#sharePrompt{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.shareActions{margin-top:8px}
 .toast.err{border-left-color:var(--danger)}
 .updnote{position:fixed;right:16px;bottom:16px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:41}
 .updnote p{margin:0 0 10px}
@@ -264,7 +266,21 @@ dialog.org{max-width:760px}
   <select id="topage"></select>
   <button class="btn small" id="clearsel">Clear</button>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast">
+  <div id="toastMessage" role="status"></div>
+  <div id="sharePrompt" hidden>
+    <div class="row"><b>How easy was that? ✨</b><span class="spacer"></span><button class="btn small" id="dismissShare" aria-label="Dismiss notification">✕</button></div>
+    <p style="margin:4px 0 0">Share Arrange on social to help a friend tame their Home Screen, too.</p>
+    <div class="shareActions row" role="group" aria-label="Share Arrange"></div>
+  </div>
+</div>
+<template id="shareButtons">
+  <button class="btn primary" data-copy>Copy link</button>
+  <button class="btn" data-social="Facebook">Facebook</button>
+  <button class="btn" data-social="X" aria-label="Share on X">X</button>
+  <button class="btn" data-social="Bluesky">Bluesky</button>
+  <span class="hint" role="status"></span>
+</template>
 <div class="updnote" id="updnote" hidden>
   <p><b>A new version of Arrange is ready</b><br><span class="hint" id="updnotetext"></span></p>
   <div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn small" id="updlater">Later</button><button class="btn small primary" id="updnow">Restart to Update</button></div>
@@ -306,6 +322,7 @@ dialog.org{max-width:760px}
       <div class="set-head"><div><h3>Help &amp; updates</h3></div><button class="btn small setdone" style="margin-left:auto">Done</button></div>
       <div>
         <div class="help-row"><div><b>Updates</b><p class="hint" id="updstatus">New versions download automatically and install when you restart.</p></div><button class="btn small" id="updcheck">Check now</button></div>
+        <div class="help-row"><div><b>Share Arrange</b><p class="hint">Copy usearrange.com or open a draft in your browser.</p><div class="shareActions row" role="group" aria-label="Share Arrange"></div></div></div>
         <div class="help-row"><div><b>Report a problem</b><p class="hint">Something didn't work or looks wrong.</p></div><button class="btn small" data-help="bug">Report…</button></div>
         <div class="help-row"><div><b>Send feedback</b><p class="hint">Ideas, requests, or what you'd change.</p></div><button class="btn small" data-help="feedback">Send…</button></div>
         <div class="help-row"><div><b>Send error report</b><p class="hint" id="errcount">Recent errors from the app, with your app and system versions.</p></div><div class="row" style="flex-wrap:nowrap"><button class="btn small" id="clearerrs">Clear log</button><button class="btn small" data-help="errors">Send…</button></div></div>
